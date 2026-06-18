@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Argélia: Quiz + Caça-Palavras</title>
+    <style>
+        /* (mesmo CSS anterior, mantido para não repetir) */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: linear-gradient(145deg, #0b3b2c, #1f6e4a); font-family: 'Segoe UI', Roboto, system-ui, sans-serif; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px; margin: 0; }
+        .game-wrapper { max-width: 800px; width: 100%; background: #fbf3e0; border-radius: 48px 48px 32px 32px; box-shadow: 0 20px 35px rgba(0,0,0,0.7), 0 0 0 2px #d9b382 inset; padding: 28px 24px 32px; transition: 0.2s; min-height: 600px; }
+        h1 { font-size: 2.2rem; font-weight: 700; color: #1f3b2c; text-align: center; letter-spacing: 2px; background: #e7d6b0; border-radius: 60px; padding: 10px 18px; margin: -42px 0 20px 0; display: inline-block; width: auto; box-shadow: 0 6px 0 #8b6f4c; border: 2px solid #b48b5a; transform: rotate(-1deg); }
+        .title-center { display: flex; justify-content: center; }
+        .page { display: none; animation: fadeIn 0.5s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .quiz-area { background: #d9c8a8; border-radius: 40px; padding: 20px 18px 18px; margin-bottom: 0; box-shadow: inset 0 4px 8px rgba(0,0,0,0.1), 0 6px 0 #7c5f3e; border: 2px solid #b48b5a; }
+        .question { font-size: 1.4rem; font-weight: 600; color: #1f2f1c; background: #f5ecda; padding: 12px 18px; border-radius: 60px; margin-bottom: 18px; text-align: center; border: 2px solid #8f7a57; box-shadow: inset 0 2px 6px rgba(0,0,0,0.05); min-height: 70px; display: flex; align-items: center; justify-content: center; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .options button { background: #f5ecda; border: 3px solid #7c5f3e; border-radius: 40px; padding: 14px 6px; font-size: 1.1rem; font-weight: 600; color: #1f2f1c; cursor: pointer; transition: all 0.08s linear; box-shadow: 0 5px 0 #5c452b; letter-spacing: 0.3px; }
+        .options button:active { transform: translateY(4px); box-shadow: 0 1px 0 #5c452b; }
+        .options button.correct { background: #87b96a; border-color: #2b5e2b; box-shadow: 0 5px 0 #1f441f; color: #0b2b0b; }
+        .options button.wrong { background: #c75b5b; border-color: #862d2d; box-shadow: 0 5px 0 #5e1f1f; color: #2b0b0b; }
+        .options button:disabled { opacity: 0.8; transform: translateY(3px); box-shadow: 0 2px 0 #3d2e1b; cursor: not-allowed; }
+        .feedback { margin-top: 15px; font-size: 1.2rem; font-weight: 500; text-align: center; min-height: 2.8rem; background: #efe3ca; border-radius: 40px; padding: 10px; border: 2px solid #9b835b; }
+        .progress-bar { background: #efe3ca; border-radius: 40px; padding: 10px 18px; margin-bottom: 18px; border: 2px solid #7c613e; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .progress-bar .status { color: #2b4a1e; }
+        .wordsearch-section { background: #b7a07e; border-radius: 32px; padding: 18px 12px 12px; box-shadow: inset 0 4px 6px rgba(0,0,0,0.2), 0 8px 0 #66543a; border: 2px solid #8f7a57; margin-top: 0; }
+        .grid-container { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-width: 450px; margin: 6px auto; background: #dac29c; padding: 12px; border-radius: 28px; border: 3px solid #7c613e; }
+        .grid-letter { background: #f5ecda; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; color: #1e2c1a; border-radius: 16px; border: 2px solid #6d5232; box-shadow: 0 3px 0 #4d3a23; transition: 0.07s; cursor: pointer; text-transform: uppercase; user-select: none; }
+        .grid-letter.selected { background: #6f9e6b; border-color: #1d4a1d; color: #f7f7e0; box-shadow: 0 3px 0 #1e3d1e; transform: scale(0.95); }
+        .word-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; margin: 18px 0 8px; padding: 10px 8px; background: #e7d6b0; border-radius: 60px; border: 2px solid #7c613e; }
+        .word-item { font-size: 1.2rem; font-weight: 600; background: #f5ecda; padding: 4px 18px; border-radius: 40px; border: 2px solid #6d5232; color: #1f2f1c; letter-spacing: 1px; transition: 0.2s; }
+        .word-item.found { background: #4c8b4c; color: #f5f5dc; border-color: #235623; text-decoration: line-through 2px #d4d4a0; opacity: 0.8; }
+        .progress-info { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: #efe3ca; border-radius: 40px; margin: 10px 0 4px; border: 2px solid #7c613e; font-weight: 600; }
+        .timer { background: #2b4a1e; color: #f5f5dc; padding: 4px 16px; border-radius: 30px; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .reset-area { display: flex; justify-content: center; gap: 16px; margin: 18px 0 4px; flex-wrap: wrap; }
+        .reset-btn, .back-btn { border: none; border-radius: 50px; padding: 12px 32px; font-size: 1.2rem; font-weight: 700; color: #1f2b16; border: 3px solid #4d3a23; box-shadow: 0 7px 0 #4d3a23; cursor: pointer; transition: 0.08s linear; letter-spacing: 1px; }
+        .reset-btn { background: #e7cfa4; }
+        .back-btn { background: #c9b084; }
+        .reset-btn:active, .back-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 #4d3a23; }
+        .footer-note { text-align: center; margin-top: 16px; font-weight: 500; color: #2b3a1e; }
+        .congrats-box { background: #4c8b4c; color: #f5f5dc; padding: 15px; border-radius: 40px; text-align: center; font-size: 1.3rem; font-weight: 700; border: 3px solid #235623; margin-bottom: 15px; }
+        .direction-legend { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin: 10px 0; padding: 8px; background: #efe3ca; border-radius: 40px; border: 2px solid #7c613e; font-size: 0.9rem; }
+        .direction-legend span { display: flex; align-items: center; gap: 5px; }
+        .direction-legend .arrow { font-size: 1.2rem; }
+        .completion-screen { background: #d9c8a8; border-radius: 40px; padding: 30px 25px; box-shadow: inset 0 4px 8px rgba(0,0,0,0.1), 0 6px 0 #7c5f3e; border: 2px solid #b48b5a; text-align: center; }
+        .completion-screen .trophy { font-size: 4rem; margin-bottom: 10px; }
+        .completion-screen h2 { font-size: 2rem; color: #1f3b2c; margin-bottom: 20px; }
+        .completion-screen .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .completion-screen .stat-box { background: #f5ecda; border-radius: 30px; padding: 15px 10px; border: 2px solid #7c613e; box-shadow: 0 4px 0 #5c452b; }
+        .completion-screen .stat-box .label { font-size: 0.9rem; color: #5c452b; font-weight: 600; }
+        .completion-screen .stat-box .value { font-size: 2rem; font-weight: 700; color: #1f3b2c; }
+        .completion-screen .stat-box .value.gold { color: #c9a84c; }
+        .completion-screen .stat-box .value.green { color: #2b7a2b; }
+        .completion-screen .play-again-btn { background: #4c8b4c; color: white; border: none; border-radius: 40px; padding: 16px 40px; font-size: 1.3rem; font-weight: 700; cursor: pointer; margin-top: 20px; border: 3px solid #235623; box-shadow: 0 5px 0 #1a3f1a; transition: 0.08s linear; }
+        .completion-screen .play-again-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #1a3f1a; }
+        @media (max-width: 600px) { .game-wrapper { padding: 20px 12px; } .options { grid-template-columns: 1fr; } .question { font-size: 1.1rem; min-height: 60px; } .grid-letter { font-size: 1.2rem; } .completion-screen .stats { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="title-center"><h1>🇩🇿 ARGÉLIA</h1></div>
+
+        <!-- PÁGINA 1: QUIZ -->
+        <div class="page active" id="quizPage">
+            <div class="quiz-area">
+                <div class="progress-bar">
+                    <span class="status" id="quizProgress">Pergunta 1/6</span>
+                    <span id="quizScore">✅ 0</span>
+                </div>
+                <div class="question" id="questionText">Carregando pergunta...</div>
+                <div class="options" id="optionsContainer"></div>
+                <div class="feedback" id="feedbackMessage">Responda as 6 perguntas!</div>
+            </div>
+        </div>
+
+        <!-- PÁGINA 2: CAÇA-PALAVRAS -->
+        <div class="page" id="wordsearchPage">
+            <div class="wordsearch-section">
+                <div class="congrats-box">🎉 Quiz completo! Agora encontre as palavras!</div>
+                <div class="direction-legend">
+                    <span>⬇️ Vertical</span>
+                    <span>➡️ Horizontal</span>
+                    <span>↘️ Diagonal</span>
+                </div>
+                <div class="progress-info">
+                    <span>🔍 Palavras: <span id="foundCount">0</span>/<span id="totalWords">7</span></span>
+                    <span class="timer" id="timerDisplay">⏱️ 00:00</span>
+                </div>
+                <div class="grid-container" id="wordGrid"></div>
+                <div class="word-list" id="wordListContainer"></div>
+                <div class="reset-area">
+                    <button class="back-btn" id="backToQuizBtn">📝 Voltar ao Quiz</button>
+                    <button class="reset-btn" id="resetGameBtn">🔄 Novo Jogo</button>
+                </div>
+                <div class="footer-note">Clique nas letras em sequência para formar as palavras</div>
+            </div>
+        </div>
+
+        <!-- PÁGINA 3: TELA DE CONCLUSÃO -->
+        <div class="page" id="completionPage">
+            <div class="completion-screen">
+                <div class="trophy">🏆</div>
+                <h2>Parabéns! Você completou o jogo!</h2>
+                <div class="stats">
+                    <div class="stat-box"><div class="label">✅ Questões Acertadas</div><div class="value gold" id="finalScore">0/6</div></div>
+                    <div class="stat-box"><div class="label">⏱️ Tempo no Caça-Palavras</div><div class="value green" id="finalTime">00:00</div></div>
+                    <div class="stat-box"><div class="label">🔍 Palavras Encontradas</div><div class="value" id="finalWords">7/7</div></div>
+                </div>
+                <button class="play-again-btn" id="playAgainBtn">🔄 Jogar Novamente</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  BANCO DE PERGUNTAS (20 perguntas sobre a Argélia)
+        // ============================================================
+        const questionBank = [
+            { question: "Qual é a capital da Argélia?", options: ["Argel", "Oran", "Constantina", "Annaba"], correct: 0 },
+            { question: "Qual o idioma oficial da Argélia?", options: ["Francês", "Árabe", "Berbere", "Inglês"], correct: 1 },
+            { question: "Qual destes é um deserto localizado na Argélia?", options: ["Deserto da Líbia", "Deserto do Saara", "Deserto do Kalahari", "Deserto de Gobi"], correct: 1 },
+            { question: "Em que continente fica a Argélia?", options: ["Ásia", "Europa", "África", "América do Sul"], correct: 2 },
+            { question: "Qual a moeda da Argélia?", options: ["Euro", "Dólar", "Dinar argelino", "Peso"], correct: 2 },
+            { question: "Qual a principal religião da Argélia?", options: ["Cristianismo", "Islamismo", "Judaísmo", "Budismo"], correct: 1 },
+            { question: "A Argélia faz fronteira com qual país ao leste?", options: ["Marrocos", "Mauritânia", "Líbia", "Níger"], correct: 2 },
+            { question: "Qual é a maior cidade da Argélia?", options: ["Argel", "Oran", "Constantina", "Annaba"], correct: 0 },
+            { question: "Qual destes é um prato típico argelino?", options: ["Couscous", "Paella", "Sushi", "Curry"], correct: 0 },
+            { question: "A Argélia foi colonizada por qual país europeu?", options: ["Espanha", "Itália", "França", "Portugal"], correct: 2 },
+            { question: "Qual o ponto mais alto da Argélia?", options: ["Monte Tahat", "Monte Kilimanjaro", "Monte Everest", "Monte Atlas"], correct: 0 },
+            { question: "Qual oceano banha a costa norte da Argélia?", options: ["Oceano Atlântico", "Oceano Índico", "Mar Mediterrâneo", "Mar Vermelho"], correct: 2 },
+            { question: "Qual destes é um grupo étnico tradicional da Argélia?", options: ["Tuaregues", "Zulus", "Massaís", "Bantos"], correct: 0 },
+            { question: "Em que ano a Argélia conquistou sua independência?", options: ["1954", "1962", "1975", "1980"], correct: 1 },
+            { question: "Qual é a segunda maior cidade da Argélia?", options: ["Argel", "Oran", "Constantina", "Annaba"], correct: 1 },
+            { question: "Qual destas montanhas está na Argélia?", options: ["Himalaia", "Andes", "Atlas", "Alpes"], correct: 2 },
+            { question: "A Argélia é membro de qual organização?", options: ["União Europeia", "Liga Árabe", "OTAN", "BRICS"], correct: 1 },
+            { question: "Qual a população aproximada da Argélia?", options: ["20 milhões", "44 milhões", "70 milhões", "100 milhões"], correct: 1 },
+            { question: "Qual destes é um símbolo nacional da Argélia?", options: ["Leão", "Águia", "Chacal", "Camel"], correct: 1 },
+            { question: "Que tipo de governo tem a Argélia?", options: ["Monarquia", "República", "Ditadura", "Teocracia"], correct: 1 }
+        ];
+
+        const WORDS_POOL = [
+            "ARGEL", "SAARA", "DINAR", "ORAN", "ATLAS", 
+            "HOGGAR", "CASBAH", "NUMA", "BERBERE", "TUAREG", 
+            "OASIS", "MEDINA", "ALGER", "TUNIS"
+        ];
+
+        // ============================================================
+        //  VARIÁVEIS GLOBAIS
+        // ============================================================
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let quizCompleted = false;
+        let quizScore = 0;
+
+        const questionEl = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackEl = document.getElementById('feedbackMessage');
+        const quizProgress = document.getElementById('quizProgress');
+        const quizScoreEl = document.getElementById('quizScore');
+
+        // Caça-palavras
+        const ROWS = 8, COLS = 8;
+        let grid = [];
+        let selectedCells = [];
+        let foundWords = new Set();
+        let currentWords = [];
+
+        // Cronômetro
+        let timerInterval = null;
+        let seconds = 0;
+        let timerRunning = false;
+        const timerDisplay = document.getElementById('timerDisplay');
+
+        const gridContainer = document.getElementById('wordGrid');
+        const wordListContainer = document.getElementById('wordListContainer');
+        const foundCountEl = document.getElementById('foundCount');
+        const totalWordsEl = document.getElementById('totalWords');
+
+        const directions = [
+            [0, 1],   // Horizontal →
+            [1, 0],   // Vertical ↓
+            [1, 1]    // Diagonal ↘
+        ];
+
+        const quizPage = document.getElementById('quizPage');
+        const wordsearchPage = document.getElementById('wordsearchPage');
+        const completionPage = document.getElementById('completionPage');
+
+        // ============================================================
+        //  FUNÇÕES AUXILIARES
+        // ============================================================
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function formatTime(secs) {
+            const m = String(Math.floor(secs / 60)).padStart(2, '0');
+            const s = String(secs % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function selectRandomQuestions() {
+            const shuffled = shuffleArray([...questionBank]);
+            return shuffled.slice(0, 6);
+        }
+
+        function selectRandomWords() {
+            const valid = WORDS_POOL.filter(w => w.length <= 7);
+            const shuffled = shuffleArray([...valid]);
+            return shuffled.slice(0, 7);
+        }
+
+        // ============================================================
+        //  CRONÔMETRO
+        // ============================================================
+        function startTimer() {
+            if (timerRunning) return;
+            timerRunning = true;
+            timerInterval = setInterval(() => {
+                seconds++;
+                timerDisplay.textContent = `⏱️ ${formatTime(seconds)}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            timerRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            seconds = 0;
+            timerDisplay.textContent = `⏱️ 00:00`;
+            timerRunning = false;
+        }
+
+        // ============================================================
+        //  CAÇA-PALAVRAS
+        // ============================================================
+        function createEmptyGrid() {
+            return Array.from({ length: ROWS }, () => Array(COLS).fill(''));
+        }
+
+        function canPlaceWord(grid, word, row, col, dr, dc) {
+            for (let i = 0; i < word.length; i++) {
+                const r = row + dr * i;
+                const c = col + dc * i;
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+                if (grid[r][c] !== '' && grid[r][c] !== word[i]) return false;
+            }
+            return true;
+        }
+
+        function placeWord(grid, word, row, col, dr, dc) {
+            for (let i = 0; i < word.length; i++) {
+                const r = row + dr * i;
+                const c = col + dc * i;
+                grid[r][c] = word[i];
+            }
+        }
+
+        function fillRandomLetters(grid) {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] === '') {
+                        grid[r][c] = letters[Math.floor(Math.random() * letters.length)];
+                    }
+                }
+            }
+        }
+
+        function insertWords(grid, wordList) {
+            const sorted = [...wordList].sort((a, b) => b.length - a.length);
+            for (const word of sorted) {
+                let placed = false;
+                for (let attempt = 0; attempt < 500; attempt++) {
+                    const row = Math.floor(Math.random() * ROWS);
+                    const col = Math.floor(Math.random() * COLS);
+                    const dir = directions[Math.floor(Math.random() * directions.length)];
+                    if (canPlaceWord(grid, word, row, col, dir[0], dir[1])) {
+                        placeWord(grid, word, row, col, dir[0], dir[1]);
+                        placed = true;
+                        break;
+                    }
+                }
+                if (!placed) {
+                    for (let r = 0; r < ROWS && !placed; r++) {
+                        for (let c = 0; c < COLS && !placed; c++) {
+                            for (const dir of directions) {
+                                if (canPlaceWord(grid, word, r, c, dir[0], dir[1])) {
+                                    placeWord(grid, word, r, c, dir[0], dir[1]);
+                                    placed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function buildWordSearch() {
+            const newGrid = createEmptyGrid();
+            insertWords(newGrid, currentWords);
+            fillRandomLetters(newGrid);
+            return newGrid;
+        }
+
+        function renderGrid() {
+            gridContainer.innerHTML = '';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-letter';
+                    cell.textContent = grid[r][c];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    const isSelected = selectedCells.some(s => s.row === r && s.col === c);
+                    if (isSelected) cell.classList.add('selected');
+                    cell.addEventListener('click', function() {
+                        if (!quizCompleted) {
+                            feedbackEl.textContent = '⚠️ Complete o quiz primeiro!';
+                            return;
+                        }
+                        if (foundWords.size === currentWords.length) return;
+                        const row = parseInt(this.dataset.row);
+                        const col = parseInt(this.dataset.col);
+                        toggleCellSelection(row, col);
+                    });
+                    gridContainer.appendChild(cell);
+                }
+            }
+        }
+
+        function renderWordList() {
+            wordListContainer.innerHTML = '';
+            for (const word of currentWords) {
+                const span = document.createElement('span');
+                span.className = 'word-item';
+                if (foundWords.has(word)) span.classList.add('found');
+                span.textContent = word;
+                wordListContainer.appendChild(span);
+            }
+            foundCountEl.textContent = foundWords.size;
+            totalWordsEl.textContent = currentWords.length;
+        }
+
+        function toggleCellSelection(row, col) {
+            const idx = selectedCells.findIndex(s => s.row === row && s.col === col);
+            if (idx !== -1) {
+                selectedCells.splice(idx, 1);
+            } else {
+                selectedCells.push({ row, col });
+                if (!timerRunning && foundWords.size < currentWords.length) {
+                    startTimer();
+                }
+            }
+            checkSelectedWord();
+            renderGrid();
+            renderWordList();
+        }
+
+        function checkSelectedWord() {
+            if (selectedCells.length < 2) return;
+            const sorted = [...selectedCells].sort((a, b) => a.row - b.row || a.col - b.col);
+            if (!isValidSequence(sorted)) return;
+            const letters = sorted.map(cell => grid[cell.row][cell.col]).join('');
+            for (const word of currentWords) {
+                if (foundWords.has(word)) continue;
+                if (letters === word) {
+                    foundWords.add(word);
+                    feedbackEl.textContent = `✅ Encontrou: ${word}!`;
+                    selectedCells = [];
+                    renderGrid();
+                    renderWordList();
+                    if (foundWords.size === currentWords.length) {
+                        stopTimer();
+                        feedbackEl.textContent = '🎉 PARABÉNS! Você encontrou todas as palavras!';
+                        setTimeout(showCompletionScreen, 1000);
+                    }
+                    return;
+                }
+            }
+        }
+
+        function isValidSequence(cells) {
+            if (cells.length < 2) return true;
+            const dr = cells[1].row - cells[0].row;
+            const dc = cells[1].col - cells[0].col;
+            if (!(dr === 0 && dc === 1) && !(dr === 1 && dc === 0) && !(dr === 1 && dc === 1)) {
+                return false;
+            }
+            for (let i = 1; i < cells.length; i++) {
+                if (cells[i].row - cells[i-1].row !== dr || cells[i].col - cells[i-1].col !== dc) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // ============================================================
+        //  TELA DE CONCLUSÃO
+        // ============================================================
+        function showCompletionScreen() {
+            wordsearchPage.classList.remove('active');
+            completionPage.classList.add('active');
+            document.getElementById('finalScore').textContent = `${quizScore}/6`;
+            document.getElementById('finalTime').textContent = formatTime(seconds);
+            document.getElementById('finalWords').textContent = `${foundWords.size}/${currentWords.length}`;
+        }
+
+        // ============================================================
+        //  QUIZ
+        // ============================================================
+        function loadQuestion(index) {
+            if (index >= currentQuestions.length) {
+                quizCompleted = true;
+                questionEl.textContent = '🏁 Quiz concluído!';
+                optionsContainer.innerHTML = '';
+                feedbackEl.textContent = '🎉 Parabéns! Vá para o caça-palavras!';
+                quizProgress.textContent = '✅ Completo!';
+                quizScoreEl.textContent = `✅ ${quizScore}`;
+                const goBtn = document.createElement('button');
+                goBtn.textContent = '🔍 Ir para o Caça-Palavras';
+                goBtn.style.cssText = `
+                    background: #4c8b4c; color: white; border: none; border-radius: 40px;
+                    padding: 15px 30px; font-size: 1.3rem; font-weight: 700; cursor: pointer;
+                    margin-top: 15px; width: 100%; border: 3px solid #235623;
+                    box-shadow: 0 5px 0 #1a3f1a;
+                `;
+                goBtn.onclick = goToWordSearch;
+                optionsContainer.appendChild(goBtn);
+                return;
+            }
+
+            const q = currentQuestions[index];
+            questionEl.textContent = q.question;
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.textContent = opt;
+                btn.dataset.optIndex = idx;
+                btn.addEventListener('click', function() {
+                    if (quizCompleted) return;
+                    handleAnswer(idx, q.correct, btn);
+                });
+                optionsContainer.appendChild(btn);
+            });
+            feedbackEl.textContent = 'Escolha uma alternativa.';
+            quizProgress.textContent = `Pergunta ${index+1}/${currentQuestions.length}`;
+            quizScoreEl.textContent = `✅ ${quizScore}`;
+        }
+
+        function handleAnswer(selected, correct, btn) {
+            const allBtns = document.querySelectorAll('#optionsContainer button');
+            allBtns.forEach(b => b.disabled = true);
+            if (selected === correct) {
+                btn.classList.add('correct');
+                feedbackEl.textContent = '✅ Correto!';
+                quizScore++;
+                quizScoreEl.textContent = `✅ ${quizScore}`;
+            } else {
+                btn.classList.add('wrong');
+                allBtns.forEach((b, idx) => {
+                    if (idx === correct) b.classList.add('correct');
+                });
+                feedbackEl.textContent = `❌ Resposta: ${currentQuestions[currentQuestionIndex].options[correct]}`;
+            }
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion(currentQuestionIndex);
+            }, 1000);
+        }
+
+        // ============================================================
+        //  NAVEGAÇÃO
+        // ============================================================
+        function goToWordSearch() {
+            if (!quizCompleted) {
+                feedbackEl.textContent = '⚠️ Complete o quiz primeiro!';
+                return;
+            }
+            quizPage.classList.remove('active');
+            wordsearchPage.classList.add('active');
+            if (grid.length === 0 || !grid[0] || grid[0].length === 0) {
+                initializeWordSearch();
+            }
+            renderGrid();
+            renderWordList();
+            resetTimer();
+        }
+
+        function goToQuiz() {
+            wordsearchPage.classList.remove('active');
+            quizPage.classList.add('active');
+            stopTimer();
+        }
+
+        function initializeWordSearch() {
+            currentWords = selectRandomWords();
+            grid = buildWordSearch();
+            selectedCells = [];
+            foundWords = new Set();
+            renderGrid();
+            renderWordList();
+            resetTimer();
+        }
+
+        // ============================================================
+        //  RESET
+        // ============================================================
+        function resetGame() {
+            stopTimer();
+            resetTimer();
+            currentQuestions = selectRandomQuestions();
+            currentQuestionIndex = 0;
+            quizCompleted = false;
+            quizScore = 0;
+            quizScoreEl.textContent = '✅ 0';
+            currentWords = selectRandomWords();
+            grid = buildWordSearch();
+            selectedCells = [];
+            foundWords = new Set();
+            completionPage.classList.remove('active');
+            wordsearchPage.classList.remove('active');
+            quizPage.classList.add('active');
+            loadQuestion(0);
+            feedbackEl.textContent = 'Responda as 6 perguntas!';
+            renderGrid();
+            renderWordList();
+        }
+
+        // ============================================================
+        //  INICIALIZAÇÃO
+        // ============================================================
+        function initGame() {
+            // Carrega perguntas e palavras
+            currentQuestions = selectRandomQuestions();
+            currentWords = selectRandomWords();
+            grid = buildWordSearch();
+            renderGrid();
+            renderWordList();
+            // Carrega a primeira pergunta
+            loadQuestion(0);
+            // Eventos dos botões
+            document.getElementById('resetGameBtn').addEventListener('click', resetGame);
+            document.getElementById('backToQuizBtn').addEventListener('click', goToQuiz);
+            document.getElementById('playAgainBtn').addEventListener('click', resetGame);
+        }
+
+        // Inicia o jogo imediatamente após o carregamento do script
+        initGame();
+    </script>
+</body>
+</html>
